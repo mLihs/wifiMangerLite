@@ -35,6 +35,7 @@ CaptivePortal::CaptivePortal(AsyncWebServer& server, WiFiManagerLite& wifiManage
     , _onConfigGet(nullptr)
     , _onFactoryReset(nullptr)
     , _onWiFiReset(nullptr)
+    , _onActionAllowed(nullptr)
     , _authUser(WML_WEB_AUTH_USER)
     , _authPass(WML_WEB_AUTH_PASS)
     , _deviceName(WML_DEFAULT_DEVICE_NAME)
@@ -75,6 +76,10 @@ void CaptivePortal::onFactoryReset(std::function<void()> callback) {
 
 void CaptivePortal::onWiFiReset(std::function<void()> callback) {
     _onWiFiReset = callback;
+}
+
+void CaptivePortal::onActionAllowed(std::function<bool()> callback) {
+    _onActionAllowed = callback;
 }
 
 // setLogger() is now inline no-op in header - use WML_ENABLE_DEBUG_LOGS instead
@@ -161,20 +166,28 @@ void CaptivePortal::loop() {
     // Handle pending resets (delayed to allow HTTP response to be sent)
     if (_pendingReset && (millis() - _pendingResetTime) >= kResetDelayMs) {
         _pendingReset = false;
-        WML_LOG_PORTAL("Executing delayed WiFi reset");
-        
-        // Call user callback to clear credentials (if set)
-        if (_onWiFiReset) {
-            _onWiFiReset();
+        if (!isActionAllowed()) {
+            WML_LOG_PORTAL("Delayed WiFi reset dropped (not allowed)");
+        } else {
+            WML_LOG_PORTAL("Executing delayed WiFi reset");
+            
+            // Call user callback to clear credentials (if set)
+            if (_onWiFiReset) {
+                _onWiFiReset();
+            }
+            
+            _wifiManager.reset();
         }
-        
-        _wifiManager.reset();
     }
     
     if (_pendingFactoryReset && (millis() - _pendingResetTime) >= kResetDelayMs) {
         _pendingFactoryReset = false;
-        WML_LOG_PORTAL("Executing delayed factory reset (with restart)");
-        _wifiManager.factoryReset(_onFactoryReset, true);  // Always restart from web
+        if (!isActionAllowed()) {
+            WML_LOG_PORTAL("Delayed factory reset dropped (not allowed)");
+        } else {
+            WML_LOG_PORTAL("Executing delayed factory reset (with restart)");
+            _wifiManager.factoryReset(_onFactoryReset, true);  // Always restart from web
+        }
     }
     
     // Call registered loop handlers
@@ -247,11 +260,12 @@ void CaptivePortal::registerRoutes() {
         if (!_wifiManager.isAPMode() && !isAuthenticated(request)) {
             return request->requestAuthentication();
         }
+        if (rejectIfNotAllowed(request)) return;
         WML_LOG_PORTAL("Reset requested via web");
         request->send(200, "application/json", "{\"success\":true}");
-        // Delay reset to allow response to be sent
-        _pendingReset = true;
+        // Delay reset to allow response to be sent (time first: loop() reads flag, then time)
         _pendingResetTime = millis();
+        _pendingReset = true;
     });
     
     // Factory reset endpoint
@@ -260,11 +274,12 @@ void CaptivePortal::registerRoutes() {
         if (!_wifiManager.isAPMode() && !isAuthenticated(request)) {
             return request->requestAuthentication();
         }
+        if (rejectIfNotAllowed(request)) return;
         WML_LOG_PORTAL("Factory reset requested via web");
         request->send(200, "application/json", "{\"success\":true}");
-        // Delay factory reset to allow response to be sent
-        _pendingFactoryReset = true;
+        // Delay factory reset to allow response to be sent (time first: loop() reads flag, then time)
         _pendingResetTime = millis();
+        _pendingFactoryReset = true;
     });
     
     // Captive portal detection endpoints
@@ -507,6 +522,8 @@ void CaptivePortal::handleSubmitConfig(AsyncWebServerRequest* request) {
         return request->requestAuthentication();
     }
     
+    if (rejectIfNotAllowed(request)) return;
+    
     // Helper Lambda für Parameter-Abruf
     auto getParam = [request](const char* name) -> String {
         if (!request->hasParam(name, true)) return "";
@@ -632,6 +649,19 @@ bool CaptivePortal::isAuthenticated(AsyncWebServerRequest* request) {
         return true; // No auth configured
     }
     return request->authenticate(_authUser.c_str(), _authPass.c_str());
+}
+
+bool CaptivePortal::isActionAllowed() const {
+    return !_onActionAllowed || _onActionAllowed();
+}
+
+bool CaptivePortal::rejectIfNotAllowed(AsyncWebServerRequest* request) {
+    if (isActionAllowed()) {
+        return false;
+    }
+    WML_LOG_PORTAL("Action rejected (not allowed)");
+    request->send(409, "application/json", "{\"success\":false,\"error\":\"not_allowed\"}");
+    return true;
 }
 
 void CaptivePortal::scheduleRestart(uint32_t delayMs) {

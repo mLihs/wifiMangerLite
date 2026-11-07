@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [3.1.0] - 2026-11-06
+
+### Added
+- **`CaptivePortal::onActionAllowed(std::function<bool()> callback)`:** guard for state-changing portal actions. While it returns false, `POST /wml/reset`, `/wml/factoryreset` and `/wml/submit` reply `409` `{"success":false,"error":"not_allowed"}` and change nothing. `loop()` checks it again right before a queued WiFi reset or factory reset runs (500 ms after the request) and drops the reset if it is no longer allowed. Not set = always allowed (unchanged behaviour).
+
+### Changed
+- Pending reset flags and their timestamp are `volatile` (set on the web server task, read in `loop()`); the timestamp is written before the flag.
+- Portal UI (`webui_src/common.js`, regenerated `src/generated/`): WiFi reset and factory reset show "Device busy, try again later" on 409 instead of reporting success. `/wml/submit` is a native form post; on 409 the browser shows the JSON body.
+
+---
+
 ## [3.0.0] - 2026-01-29
 
 ### 🚀 BREAKING CHANGE: Zero Heap Fragmentation

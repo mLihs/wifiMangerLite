@@ -54,8 +54,8 @@ config.primary.setSsid("MyNetwork");
 
 ## Version
 
-- **Library Version:** 3.0.0
-- **Documentation Updated:** 2026-01-29
+- **Library Version:** 3.1.0
+- **Documentation Updated:** 2026-11-06
 - **UI Design:** Homewind Design System (Light Theme)
 - **JavaScript:** ES5-compatible, XMLHttpRequest (Captive Portal optimized)
 - **Changelog:** [CHANGELOG.md](../CHANGELOG.md)

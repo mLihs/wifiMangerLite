@@ -303,6 +303,12 @@ void onConfigGet(std::function<Config()> callback);
 // Called on factory reset to clear stored data
 void onFactoryReset(std::function<void()> callback);
 
+// Guard for /wml/reset, /wml/factoryreset and /wml/submit (since 3.1.0).
+// Return false to block them: 409 {"success":false,"error":"not_allowed"}, nothing changes.
+// Checked again in loop() before a queued reset runs (a blocked reset is dropped).
+// Runs on the web server task and in loop(): keep it fast and thread-safe. Not set = allowed.
+void onActionAllowed(std::function<bool()> callback);
+
 // Set debug logger
 void setLogger(ILogger* logger);
 
@@ -347,9 +353,9 @@ bool hasActiveClients() const;
 | `/wml/app.js` | GET | JavaScript (Advanced only) |
 | `/wml/netlist` | GET | JSON: Available networks |
 | `/wml/config` | GET | JSON: Current configuration |
-| `/wml/submit` | POST | Save new configuration |
-| `/wml/reset` | POST | Reset WiFi (AP mode) |
-| `/wml/factoryreset` | POST | Factory reset |
+| `/wml/submit` | POST | Save new configuration (409 if `onActionAllowed` returns false) |
+| `/wml/reset` | POST | Reset WiFi (AP mode) (409 if `onActionAllowed` returns false) |
+| `/wml/factoryreset` | POST | Factory reset (409 if `onActionAllowed` returns false) |
 | `/wml/status.json` | GET | JSON: Device status (Advanced only) |
 
 ---

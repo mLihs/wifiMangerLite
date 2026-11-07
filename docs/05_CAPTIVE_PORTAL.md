@@ -291,6 +291,18 @@ portal.onFactoryReset([]() {
 });
 ```
 
+### Action Guard (3.1.0)
+
+Blocks `/wml/reset`, `/wml/factoryreset` and `/wml/submit` while the application must not lose its WiFi settings or restart (e.g. during an OTA update):
+
+```cpp
+portal.onActionAllowed([]() {
+    return !otaInProgress;  // false → 409 {"success":false,"error":"not_allowed"}
+});
+```
+
+The guard is checked again in `loop()` right before a queued reset runs; a reset blocked then is dropped. It runs on the web server task and in `loop()`, so it must be fast and thread-safe. Without a guard every action is allowed.
+
 ---
 
 ## Styling

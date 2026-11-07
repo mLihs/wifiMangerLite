@@ -92,6 +92,19 @@ public:
     void onWiFiReset(std::function<void()> callback);
     
     /**
+     * @brief Set guard for state-changing portal actions
+     * @param callback Returns false while the application must not lose its
+     *                 WiFi settings or restart (e.g. during an OTA update)
+     * 
+     * While it returns false, POST /wml/reset, /wml/factoryreset and /wml/submit
+     * reply 409 {"success":false,"error":"not_allowed"} and change nothing. It is
+     * checked again in loop() before a queued reset runs; a blocked reset is dropped.
+     * Called from the web server task and from loop(): must be fast and thread-safe.
+     * If not set, all actions are allowed.
+     */
+    void onActionAllowed(std::function<bool()> callback);
+    
+    /**
      * @brief Set logger for debug output (DEPRECATED)
      * @param logger Ignored - use WML_ENABLE_DEBUG_LOGS instead
      * @deprecated Use compile-time WML_ENABLE_DEBUG_LOGS=0/1 in WMLBuildConfig.h
@@ -209,6 +222,8 @@ private:
     
     // Helpers
     bool isAuthenticated(AsyncWebServerRequest* request);
+    bool isActionAllowed() const;
+    bool rejectIfNotAllowed(AsyncWebServerRequest* request);
     void sendGzipAsset(AsyncWebServerRequest* request, 
                        const uint8_t* data, size_t len, 
                        const char* contentType, uint32_t cacheSeconds);
@@ -226,6 +241,7 @@ private:
     ConfigGetCallback _onConfigGet;
     std::function<void()> _onFactoryReset;
     std::function<void()> _onWiFiReset;
+    std::function<bool()> _onActionAllowed;
     
     String _authUser;
     String _authPass;
@@ -252,10 +268,10 @@ private:
     mutable uint32_t _lastRequestTime;
     static const uint32_t kClientTimeoutMs = WML_CLIENT_TIMEOUT_MS;
     
-    // Pending reset handling
-    bool _pendingReset;
-    bool _pendingFactoryReset;
-    uint32_t _pendingResetTime;
+    // Pending reset handling (set on the web server task, run in loop())
+    volatile bool _pendingReset;
+    volatile bool _pendingFactoryReset;
+    volatile uint32_t _pendingResetTime;
     static const uint32_t kResetDelayMs = 500;
     
     // Extension registries (fixed-size arrays, no heap)

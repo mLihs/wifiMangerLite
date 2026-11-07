@@ -192,7 +192,9 @@ function doReset() {
   var xhr = new XMLHttpRequest();
   xhr.open('POST', '/wml/reset', true);
   xhr.onreadystatechange = function() {
-    if (xhr.readyState === 4) {
+    if (xhr.readyState === 4 && xhr.status === 409) {
+      toast('error', 'Device busy, try again later');
+    } else if (xhr.readyState === 4) {
       toast('success', 'Device is restarting...');
       setTimeout(function() { location.reload(); }, 3000);
     }
@@ -211,7 +213,9 @@ function doFactoryReset() {
   var xhr = new XMLHttpRequest();
   xhr.open('POST', '/wml/factoryreset', true);
   xhr.onreadystatechange = function() {
-    if (xhr.readyState === 4) {
+    if (xhr.readyState === 4 && xhr.status === 409) {
+      toast('error', 'Device busy, try again later');
+    } else if (xhr.readyState === 4) {
       toast('success', 'Factory reset complete');
       setTimeout(function() { location.reload(); }, 3000);
     }
