@@ -2,7 +2,7 @@
 
 A lightweight, modular WiFi connection manager for ESP32 with optional captive portal and NVS storage.
 
-[![Version](https://img.shields.io/badge/version-3.1.0-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-3.1.1-blue)](CHANGELOG.md)
 ![Platform](https://img.shields.io/badge/platform-ESP32-green)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
 

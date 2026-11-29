@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [3.1.1] - 2026-11-29
+
+### Fixed
+- **Device ID suffix collided between chips:** hostname (`<base>-<8 hex>`), `getIdentityNameWithMac()` and the AP SSID used the lower 32 bits of `ESP.getEfuseMac()`, i.e. MAC bytes 0..3, three of them the Espressif OUI. Two boards whose MACs differ only in the last bytes got the same name (seen: two Homewinds as `homewind-f34eb580`). The suffix is now MAC bytes 2..5 in MAC order, e.g. `80:b5:4e:f3:35:60` → `4ef33560`. Names change once after the update.
+
+---
+
 ## [3.1.0] - 2026-11-06
 
 ### Added

@@ -17,6 +17,16 @@ namespace WML {
 
 // ==================== Identity Helpers ====================
 
+// Device ID suffix: MAC bytes 2..5 in MAC order (bytes 0..2 are the Espressif
+// OUI, so the lower 32 bits of getEfuseMac() collide between chips).
+static uint32_t macId32() {
+    const uint64_t m = ESP.getEfuseMac();
+    return (static_cast<uint32_t>((m >> 16) & 0xffu) << 24) |
+           (static_cast<uint32_t>((m >> 24) & 0xffu) << 16) |
+           (static_cast<uint32_t>((m >> 32) & 0xffu) << 8) |
+           static_cast<uint32_t>((m >> 40) & 0xffu);
+}
+
 // HEAP-OPTIMIERT: In-place Sanitization ohne String::remove() Aufrufe
 // (vorher: 5+ Heap-Operationen pro Aufruf durch String-Kopie und remove())
 static size_t sanitizeInPlace(char* buf, size_t bufSize, bool toLowerCase) {
@@ -124,7 +134,7 @@ void WiFiManagerLite::ensureIdentityComputed() {
         return;
     }
 
-    const uint32_t id32 = static_cast<uint32_t>(ESP.getEfuseMac() & 0xFFFFFFFFu);
+    const uint32_t id32 = macId32();
 
     const String hostBase = sanitizeHostnameBaseLower(_identityBaseName);
     char hostnameBuf[64];
@@ -212,7 +222,7 @@ String WiFiManagerLite::getIdentityNameWithMac() const {
     if (_identityBaseName.length() == 0) return "";
     const String base = sanitizeSsidBasePreserveCase(_identityBaseName);
     char buf[64];
-    snprintf(buf, sizeof(buf), "%s-%08lx", base.c_str(), static_cast<unsigned long>(ESP.getEfuseMac() & 0xFFFFFFFFu));
+    snprintf(buf, sizeof(buf), "%s-%08lx", base.c_str(), static_cast<unsigned long>(macId32()));
     return String(buf);
 }
 
@@ -767,7 +777,7 @@ void WiFiManagerLite::internalStartAP() {
     }
     char apName[64];
 #if WML_AP_APPEND_MAC
-    snprintf(apName, sizeof(apName), "%s%08lx", prefix, (unsigned long)(ESP.getEfuseMac() & 0xFFFFFFFF));
+    snprintf(apName, sizeof(apName), "%s%08lx", prefix, (unsigned long)macId32());
 #else
     // MAC-Suffix deaktiviert: Prefix pur verwenden, abschliessendes '-' entfernen
     snprintf(apName, sizeof(apName), "%s", prefix);
