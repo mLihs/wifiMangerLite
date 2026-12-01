@@ -5,6 +5,8 @@
 **Scope:** Alle Dateien in `src/` der wifiMangerLite-Bibliothek  
 **Status:** ✅ **IMPLEMENTIERT** in v3.0.0
 
+Since **3.1.1** the identity suffix is no longer `ESP.getEfuseMac() & 0xFFFFFFFF` (the snippets below). `macId32()` uses eFuse MAC bytes 2–5 in MAC order, still printed as 8 hex digits.
+
 ---
 
 ## Zusammenfassung

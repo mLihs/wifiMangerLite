@@ -5,6 +5,8 @@ Dieses Dokument beschreibt die **umgesetzten Lösungen** zu den in `HEAP_FRAGMEN
 **Backup vor Änderungen:** `wifiMangerLite-2.6.5.zip` (Version vor Fixes).  
 **Version nach Fixes:** 2.6.6 (`library.properties`).
 
+Since **3.1.1** the suffix in the snippets below (`getEfuseMac() & 0xFFFFFFFF`) is MAC bytes 2–5 (`macId32()`), still 8 hex digits. The `snprintf` shape is unchanged.
+
 ---
 
 ## 1. Übersicht der Lösungen

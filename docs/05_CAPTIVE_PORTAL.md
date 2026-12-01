@@ -70,7 +70,7 @@ Full-featured UI (~6 KB).
 ### Detection Flow
 
 ```
-1. User connects to AP (e.g., "ESP-Setup-a1b2c3")
+1. User connects to AP (e.g. `ESP-Setup-4ef33560`, 8 hex digits = MAC bytes 2–5)
 2. Device gets IP (192.168.4.x)
 3. OS sends captive portal detection request:
    - Android: GET /generate_204

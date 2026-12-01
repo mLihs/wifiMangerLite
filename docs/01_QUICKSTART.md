@@ -75,7 +75,7 @@ void loop() {
 ## What Happens
 
 1. **First boot:** No saved credentials → AP mode starts
-2. **User connects to AP:** `ESP-Setup-XXXXXX` (open network)
+2. **User connects to AP:** `ESP-Setup-` plus 8 hex digits (MAC bytes 2–5), open network
 3. **Captive portal appears:** WiFi selection page
 4. **User selects network:** Enters password, clicks "Save & Connect"
 5. **ESP restarts:** Connects to configured WiFi
