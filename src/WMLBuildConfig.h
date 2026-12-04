@@ -158,9 +158,11 @@
 #define WML_CLIENT_TIMEOUT_MS 30000
 #endif
 
-// Restart delay after config save (milliseconds)
+// Restart delay after config save (milliseconds).
+// Long enough for the success page to show the device URL and let the user
+// copy / save a note before the SoftAP goes away.
 #ifndef WML_RESTART_DELAY_MS
-#define WML_RESTART_DELAY_MS 600
+#define WML_RESTART_DELAY_MS 45000
 #endif
 
 // ============================================================

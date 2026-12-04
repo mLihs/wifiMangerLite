@@ -217,6 +217,8 @@ private:
     void handleNetworkList(AsyncWebServerRequest* request);
     void handleNetworkConfig(AsyncWebServerRequest* request);
     void handleSubmitConfig(AsyncWebServerRequest* request);
+    void handleDeviceJson(AsyncWebServerRequest* request);
+    void handleReboot(AsyncWebServerRequest* request);
     void handleCaptivePortal(AsyncWebServerRequest* request);
     void handleNotFound(AsyncWebServerRequest* request);
     

@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [3.1.2] - 2026-12-04
+
+### Added
+- After Wi-Fi save with restart: success page shows the device `http://<mdns>.local/` address in a selectable field, with Copy and Restart Now. Auto-restart waits 45 s (`WML_RESTART_DELAY_MS`). No file downloads (iOS captive portal blocks them and can dismiss the login sheet).
+- `GET /wml/device.json` (Basic + Advanced): `{ "mdns", "url" }` for that page.
+- `POST /wml/reboot`: restart immediately from the success page (respects `onActionAllowed`).
+
+### Changed
+- Default `WML_RESTART_DELAY_MS` 600 → 45000.
+- Advanced `/wml/status.json` also includes `mdns` and `url`.
+
 ## [3.1.1] - 2026-11-29
 
 ### Fixed

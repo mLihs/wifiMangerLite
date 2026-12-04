@@ -239,6 +239,16 @@ void CaptivePortal::registerRoutes() {
     });
 #endif
     
+    // Device address for success page (Basic + Advanced): mDNS hostname / URL
+    _server.on("/wml/device.json", HTTP_GET, [this](AsyncWebServerRequest* request) {
+        handleDeviceJson(request);
+    });
+
+    // Restart now from the success page (after Wi-Fi save)
+    _server.on("/wml/reboot", HTTP_POST, [this](AsyncWebServerRequest* request) {
+        handleReboot(request);
+    });
+    
     // API: Network list
     _server.on("/wml/netlist", HTTP_GET, [this](AsyncWebServerRequest* request) {
         handleNetworkList(request);
@@ -407,6 +417,16 @@ void CaptivePortal::handleStatusJson(AsyncWebServerRequest* request) {
     doc["rssi"] = WiFi.RSSI();
     doc["mac"] = macBuf;                // char* direkt
     doc["hostname"] = _deviceName.c_str();  // .c_str() vermeidet String-Kopie
+    {
+      String mdns = _wifiManager.getIdentityNameWithMac();
+      mdns.toLowerCase();
+      doc["mdns"] = mdns;
+      if (mdns.length() > 0) {
+        char urlBuf[80];
+        snprintf(urlBuf, sizeof(urlBuf), "http://%s.local/", mdns.c_str());
+        doc["url"] = urlBuf;
+      }
+    }
     doc["uptime"] = millis() / 1000;
     doc["heap"] = ESP.getFreeHeap();
     doc["version"] = _firmwareVersion.c_str();
@@ -565,7 +585,8 @@ void CaptivePortal::handleSubmitConfig(AsyncWebServerRequest* request) {
         // Send GZIP compressed success page (from webui_src/)
         if (_restartAfterSave) {
             sendGzipAsset(request, getSuccessRestartData(), getSuccessRestartLen(), "text/html", 0);
-            WML_LOG_PORTAL("Config saved, restarting in 600ms...");
+            WML_LOGF_PORTAL("Config saved, restarting in %lu ms...",
+                            (unsigned long)WML_RESTART_DELAY_MS);
             scheduleRestart(WML_RESTART_DELAY_MS);
         } else {
             sendGzipAsset(request, getSuccessData(), getSuccessLen(), "text/html", 0);
@@ -574,6 +595,45 @@ void CaptivePortal::handleSubmitConfig(AsyncWebServerRequest* request) {
     } else {
         sendGzipAsset(request, getErrorData(), getErrorLen(), "text/html", 0);
     }
+}
+
+void CaptivePortal::handleDeviceJson(AsyncWebServerRequest* request) {
+    _lastRequestTime = millis();
+
+    if (!_wifiManager.isAPMode() && !isAuthenticated(request)) {
+        return request->requestAuthentication();
+    }
+
+    String mdns = _wifiManager.getIdentityNameWithMac();
+    mdns.toLowerCase();
+
+    char urlBuf[80];
+    if (mdns.length() > 0) {
+        snprintf(urlBuf, sizeof(urlBuf), "http://%s.local/", mdns.c_str());
+    } else {
+        urlBuf[0] = '\0';
+    }
+
+    StaticJsonDocument<192> doc;
+    doc["mdns"] = mdns.c_str();
+    doc["url"] = urlBuf;
+
+    AsyncResponseStream* response = request->beginResponseStream("application/json");
+    serializeJson(doc, *response);
+    request->send(response);
+}
+
+void CaptivePortal::handleReboot(AsyncWebServerRequest* request) {
+    _lastRequestTime = millis();
+
+    if (!_wifiManager.isAPMode() && !isAuthenticated(request)) {
+        return request->requestAuthentication();
+    }
+    if (rejectIfNotAllowed(request)) return;
+
+    request->send(200, "application/json", "{\"ok\":true}");
+    WML_LOG_PORTAL("Reboot requested from success page");
+    scheduleRestart(200);
 }
 
 void CaptivePortal::handleCaptivePortal(AsyncWebServerRequest* request) {

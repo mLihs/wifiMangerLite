@@ -3,14 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Success</title>
+  <title>Saved</title>
   <style>
-    /* ============================================
-       Response Page Styles (Homewind Design)
-       Edit these to customize the success page
-       ============================================ */
-    
-    /* Background */
     body {
       font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
       background: #8D9EB9;
@@ -22,77 +16,183 @@
       justify-content: center;
       box-sizing: border-box;
     }
-    
-    /* Card Container */
     .card {
       background: #EEF2FA;
       border-radius: 24px;
-      padding: 48px;
+      padding: 32px 28px;
       text-align: center;
-      max-width: 320px;
+      max-width: 360px;
       width: 100%;
       box-shadow: 0 0 24px rgba(0,0,0,0.1);
+      box-sizing: border-box;
     }
-    
-    /* Icon Circle */
     .icon {
       width: 64px;
       height: 64px;
-      background: #00A554;  /* Green for success */
+      background: #00A554;
       border-radius: 50%;
-      margin: 0 auto 24px;
+      margin: 0 auto 20px;
       display: flex;
       align-items: center;
       justify-content: center;
     }
-    .icon svg {
-      width: 32px;
-      height: 32px;
-      fill: #fff;
-    }
-    
-    /* Typography */
+    .icon svg { width: 32px; height: 32px; fill: #fff; }
     h1 {
       color: #132237;
-      font-size: 24px;
+      font-size: 22px;
       margin: 0 0 8px;
     }
     p {
       color: #516682;
-      margin: 0 0 24px;
-      line-height: 1.5;
+      margin: 0 0 16px;
+      line-height: 1.45;
+      font-size: 15px;
     }
-    
-    /* Loading Spinner */
-    .spinner {
-      width: 24px;
-      height: 24px;
-      border: 3px solid #D1DAEB;
-      border-top-color: #F00F66;  /* Pink accent */
-      border-radius: 50%;
-      animation: spin 1s linear infinite;
-      margin: 0 auto;
+    .url-input {
+      display: block;
+      width: 100%;
+      box-sizing: border-box;
+      background: #fff;
+      border: 1px solid #D1DAEB;
+      border-radius: 12px;
+      padding: 14px 12px;
+      margin: 0 0 12px;
+      font-size: 15px;
+      font-weight: 600;
+      color: #132237;
+      text-align: center;
+      font-family: ui-monospace, Menlo, monospace;
+      -webkit-user-select: all;
+      user-select: all;
     }
-    @keyframes spin {
-      to { transform: rotate(360deg); }
+    .hint {
+      color: #516682;
+      font-size: 13px;
+      margin: 0 0 20px;
+      line-height: 1.4;
+    }
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    button {
+      display: block;
+      width: 100%;
+      box-sizing: border-box;
+      border: none;
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .btn-primary { background: #F00F66; color: #fff; }
+    .btn-secondary { background: #D1DAEB; color: #132237; }
+    .countdown {
+      color: #516682;
+      font-size: 13px;
+      margin: 0;
+    }
+    .copied {
+      color: #00A554;
+      font-size: 13px;
+      font-weight: 600;
+      min-height: 1.2em;
+      margin: 0 0 12px;
     }
   </style>
 </head>
 <body>
   <div class="card">
-    <!-- Success Icon (Checkmark) -->
     <div class="icon">
-      <svg viewBox="0 0 24 24">
-        <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
-      </svg>
+      <svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
     </div>
-    
-    <!-- Message -->
-    <h1>Configuration Saved!</h1>
-    <p>Your device is restarting and will connect to the selected network.</p>
-    
-    <!-- Loading Spinner -->
-    <div class="spinner"></div>
+    <h1>Wi-Fi Saved</h1>
+    <p>After the restart, open this address on the same Wi-Fi (phone or computer):</p>
+    <input class="url-input" id="url" type="text" readonly value="Loading…" onclick="this.select()" />
+    <p class="copied" id="copied"></p>
+    <p class="hint">On iPhone: long-press the address and choose Copy. Downloads do not work in this Wi-Fi login screen.</p>
+    <div class="actions">
+      <button type="button" class="btn-secondary" id="btn-copy">Copy Address</button>
+      <button type="button" class="btn-primary" id="btn-restart">Restart Now</button>
+    </div>
+    <p class="countdown" id="cd">Restarting automatically in <span id="sec">45</span> s…</p>
   </div>
+  <script>
+(function () {
+  var RESTART_S = 45;
+  var url = '';
+  var left = RESTART_S;
+  var urlEl = document.getElementById('url');
+  var secEl = document.getElementById('sec');
+  var copiedEl = document.getElementById('copied');
+
+  function setUrl(u) {
+    url = u;
+    urlEl.value = u;
+  }
+
+  function showCopied(msg) {
+    copiedEl.textContent = msg || '';
+  }
+
+  function loadDevice() {
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', '/wml/device.json', true);
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState !== 4) return;
+      try {
+        var j = JSON.parse(xhr.responseText || '{}');
+        if (j.url) setUrl(j.url);
+        else if (j.mdns) setUrl('http://' + j.mdns + '.local/');
+        else setUrl('');
+        if (!url) urlEl.value = 'Address unavailable';
+      } catch (e) {
+        urlEl.value = 'Address unavailable';
+      }
+    };
+    xhr.send();
+  }
+
+  document.getElementById('btn-copy').onclick = function () {
+    if (!url) return;
+    urlEl.focus();
+    urlEl.select();
+    urlEl.setSelectionRange(0, url.length);
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    if (!ok && navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(function () {
+        showCopied('Copied');
+      }).catch(function () {
+        showCopied('Long-press the address to copy');
+      });
+      return;
+    }
+    showCopied(ok ? 'Copied' : 'Long-press the address to copy');
+  };
+
+  document.getElementById('btn-restart').onclick = function () {
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', '/wml/reboot', true);
+    xhr.send();
+    document.getElementById('cd').textContent = 'Restarting…';
+  };
+
+  setInterval(function () {
+    left -= 1;
+    if (left <= 0) {
+      secEl.textContent = '0';
+      return;
+    }
+    secEl.textContent = String(left);
+  }, 1000);
+
+  loadDevice();
+})();
+  </script>
 </body>
 </html>
